@@ -60,6 +60,42 @@
     display: block;
 }
 
+.block.product-list-page .search__price-filter {
+    display: grid;
+    gap: var(--spacing-xsmall);
+    padding: var(--spacing-small);
+    margin-block-end: var(--spacing-small);
+    border: 1px solid var(--color-neutral-300);
+    border-radius: var(--shape-border-radius-2);
+}
+
+.block.product-list-page .search__price-filter label {
+    display: grid;
+    gap: var(--spacing-xxsmall);
+}
+
+.block.product-list-page .search__price-filter input {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    padding: var(--spacing-xsmall);
+    border: 1px solid var(--color-neutral-500);
+    border-radius: var(--shape-border-radius-2);
+    background-color: var(--color-neutral-50);
+    color: var(--color-neutral-900);
+    font: inherit;
+}
+
+.block.product-list-page .search__price-filter button {
+    width: 100%;
+    margin: 0;
+}
+
+.block.product-list-page .search__price-filter-status {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 .block.product-list-page .search__product-sort {
     grid-area: product-sort;
     margin-block-end: var(--spacing-small);
@@ -68,6 +104,17 @@
 .block.product-list-page .search__product-list {
     grid-area: product-list;
     margin-block-end: var(--spacing-small);
+}
+
+.block.product-list-page .approval-disclaimer {
+    padding: var(--spacing-small);
+    margin-block-end: var(--spacing-small);
+    border: 1px solid var(--color-neutral-300);
+    border-radius: var(--shape-border-radius-2);
+    background-color: var(--color-neutral-100);
+    color: var(--color-neutral-900);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .block.product-list-page .search__pagination {
@@ -85,13 +132,13 @@
 
 .block.product-list-page.product-list-page--empty .search__wrapper {
     grid-template-areas:
+        "view-facets"
+        "facets"
         "product-list";
     grid-template-columns: 1fr;
 }
 
 .block.product-list-page.product-list-page--empty .search__result-info,
-.block.product-list-page.product-list-page--empty .search__view-facets,
-.block.product-list-page.product-list-page--empty .search__facets,
 .block.product-list-page.product-list-page--empty .search__product-sort,
 .block.product-list-page.product-list-page--empty .search__pagination {
     display: none;

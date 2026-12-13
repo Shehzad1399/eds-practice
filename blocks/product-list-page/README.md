@@ -12,6 +12,22 @@ Block configuration is read via `readBlockConfig(block)`.
 |----------|--------|
 | `urlpath` | When set, the block runs in **category page** mode: it filters by `categoryPath` and shows all products in that category. When absent, the block runs in **search page** mode and uses the `q` URL parameter as the search phrase. The value is also stored on the block as `data-urlpath` for use by other blocks (e.g. enrichment). |
 | `pageSize` | Number of products per page. Defaults to `9` if not set or invalid. |
+| `Approval Threshold` | Non-negative USD amount shown in the informational approval notice above the product grid. Missing or blank values default to `500`; invalid values log a warning and use `500`. |
+
+Author the threshold as plain numeric text in the block's two-column table:
+
+```text
+Product List Page
+urlpath              gear/fitness-equipment
+Approval Threshold   500
+```
+
+The notice uses the `SearchResults` `Header` slot for the grid and the `NoResults`
+slot for empty/error results, preserving the built-in message. It displays the configured
+policy independently of the shopper's cart. It does not enforce approval, block
+checkout, or synchronize with Commerce. Keep the authored dollar amount aligned
+with the actual approval policy enforced in Commerce. Preview updated content to
+change the amount without redeploying code.
 
 ## Integration
 
@@ -35,13 +51,38 @@ On load, the block normalizes the URL (e.g. filter format) with `replaceState`. 
 - `events.on('search/result', callback, { eager: true })` – Runs before the block re-renders. Updates empty-state class, result count text, and the facets button’s filter count.
 - `events.on('search/result', callback, { eager: false })` – Runs after the block is rendered. Writes the search request (phrase, page, sort, filter) to the URL and calls `history.pushState`.
 
-The block does not emit events; it calls the dropin’s `search()` API and reacts to `search/result`.
+#### Emitted Events
+
+Each product card's **Add to compare** button emits `compare/products` with
+`{ sku, name, image }`, where `image` is the first catalog image URL (or `undefined`
+when unavailable). The same payload is logged to the console for verification.
+No compare listener, selection state, or bar UI is implemented.
 
 ### Local Storage
 
 This block does not use localStorage.
 
 ## Behavior Patterns
+
+### Container Overlays
+
+The block supplies `SearchResults.displayName` only when it is missing in an older
+Product Discovery version. The SDK uses this metadata to label the actual mounted
+container when `DROPINS.showOverlays(true)` is enabled; the disclaimer remains
+inside its `Header` slot (or `NoResults` slot for empty/error results).
+
+### Price Filtering
+
+Native Minimum price and Maximum price controls complement catalog-provided facets,
+including categories whose search response has no facet buckets. Both bounds are
+required, non-negative, and the maximum must be at least the minimum. Apply sends
+a real `price` range to Commerce search, retaining the category, visibility, sorting,
+and other filters while resetting pagination to page 1. Clear removes only the
+price filter. Values stay synchronized with URL/search state.
+
+On mobile, open **Filters** to access the controls. They remain available for empty
+results so shoppers can change or clear a range. Request failures are logged and
+shown in the form's status message. No facets or product results are fabricated.
 
 ### Page Modes
 
@@ -61,4 +102,5 @@ A visibility filter `{ attribute: 'visibility', in: ['Search', 'Catalog, Search'
 ### Error Handling
 
 - **Search API errors**: Initial `search()` calls are wrapped in `.catch()`; errors are logged with `console.error('Error searching for products', e)`. The block does not show an inline error UI; the dropin may show its own state.
+- **Price filter errors**: Failed filter requests are logged and shown in the form's status message; controls are re-enabled so shoppers can retry or clear the range.
 - **Missing payload**: Result count and filter-count updates guard with `payload.result?.totalCount`, `payload.request?.phrase`, and `payload.request.filter.length` where appropriate.

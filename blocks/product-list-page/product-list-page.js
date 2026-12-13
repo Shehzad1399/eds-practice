@@ -23,11 +23,42 @@ import { getSearchStateFromUrl, applySearchStateToUrl } from './search-url.js';
 import '../../scripts/initializers/search.js';
 import '../../scripts/initializers/wishlist.js';
 
+// Older Product Discovery versions omit the SDK's container metadata.
+SearchResults.displayName ||= 'SearchResults';
+
 export default async function decorate(block) {
   const labels = await fetchPlaceholders();
 
   const config = readBlockConfig(block);
   const pageSize = parseInt(config.pagesize, 10) || 9;
+
+  // This dollar amount must match the approval threshold actually enforced in Commerce.
+  // Nothing here keeps the authored amount and Commerce enforcement in sync.
+  const authoredApprovalThreshold = config['approval-threshold'];
+  let approvalThreshold = 500;
+  if (authoredApprovalThreshold !== undefined
+    && !(typeof authoredApprovalThreshold === 'string' && authoredApprovalThreshold.trim() === '')) {
+    const threshold = typeof authoredApprovalThreshold === 'string'
+      && /^\d+(?:\.\d+)?$/.test(authoredApprovalThreshold.trim())
+      ? Number(authoredApprovalThreshold) : NaN;
+    if (Number.isFinite(threshold) && threshold >= 0) {
+      approvalThreshold = threshold;
+    } else {
+      console.warn('Invalid Approval Threshold; using $500.', authoredApprovalThreshold);
+    }
+  }
+  const approvalAmount = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 20,
+  }).format(approvalThreshold);
+  const renderApprovalDisclaimer = (ctx) => {
+    const el = document.createElement('div');
+    el.className = 'approval-disclaimer';
+    el.textContent = `Orders over ${approvalAmount} are reviewed and manually approved before they ship.`;
+    ctx.appendChild(el);
+  };
 
   const fragment = document.createRange().createContextualFragment(`
     <div class="search__wrapper">
@@ -49,6 +80,79 @@ export default async function decorate(block) {
 
   block.innerHTML = '';
   block.appendChild(fragment);
+
+  const priceForm = document.createElement('form');
+  priceForm.className = 'search__price-filter';
+  priceForm.setAttribute('aria-label', 'Filter by price');
+  const [minimumPrice, maximumPrice] = ['Minimum price', 'Maximum price'].map((text) => {
+    const label = document.createElement('label');
+    label.textContent = text;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = '0.01';
+    input.required = true;
+    label.appendChild(input);
+    priceForm.appendChild(label);
+    return input;
+  });
+  minimumPrice.value = '0';
+  const applyPrice = document.createElement('button');
+  applyPrice.type = 'submit';
+  applyPrice.textContent = 'Apply price filter';
+  applyPrice.disabled = true;
+  const clearPrice = document.createElement('button');
+  clearPrice.type = 'button';
+  clearPrice.className = 'secondary';
+  clearPrice.textContent = 'Clear price filter';
+  clearPrice.disabled = true;
+  const priceStatus = document.createElement('p');
+  priceStatus.className = 'search__price-filter-status';
+  priceStatus.setAttribute('role', 'status');
+  priceForm.append(applyPrice, clearPrice, priceStatus);
+  const $facetList = document.createElement('div');
+  $facets.append(priceForm, $facetList);
+
+  let currentSearchRequest = null;
+  let updatingPrice = false;
+  const updatePriceFilter = async (range) => {
+    if (!currentSearchRequest) {
+      console.error('Cannot update price filter before search is ready.');
+      priceStatus.textContent = 'Search is not ready. Try again.';
+      return;
+    }
+    const filter = currentSearchRequest.filter.filter((item) => item.attribute !== 'price');
+    if (range) filter.push({ attribute: 'price', range });
+    updatingPrice = true;
+    applyPrice.disabled = true;
+    clearPrice.disabled = true;
+    priceStatus.textContent = 'Updating results...';
+    try {
+      await search({ ...currentSearchRequest, currentPage: 1, filter });
+      priceStatus.textContent = range ? 'Price filter applied.' : 'Price filter cleared.';
+    } catch (error) {
+      console.error('Error updating price filter', error);
+      priceStatus.textContent = 'Unable to update results. Try again.';
+    } finally {
+      updatingPrice = false;
+      applyPrice.disabled = false;
+      clearPrice.disabled = false;
+    }
+  };
+  priceForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const from = minimumPrice.valueAsNumber;
+    const to = maximumPrice.valueAsNumber;
+    maximumPrice.setCustomValidity(
+      Number.isFinite(from) && Number.isFinite(to) && from <= to
+        ? '' : 'Maximum price must be greater than or equal to minimum price.',
+    );
+    if (priceForm.reportValidity()) updatePriceFilter({ from, to });
+  });
+  [minimumPrice, maximumPrice].forEach((input) => {
+    input.addEventListener('input', () => maximumPrice.setCustomValidity(''));
+  });
+  clearPrice.addEventListener('click', () => updatePriceFilter());
 
   // Add url path back to the block for enrichment, incase enrichment block is
   // executed after the plp block and block config is not available
@@ -142,16 +246,18 @@ export default async function decorate(block) {
 
     // View Facets Button
     UI.render(Button, {
-      children: labels.Global?.Filters,
+      children: labels.Global?.Filters || 'Filters',
+      'aria-expanded': false,
       icon: Icon({ source: 'Burger' }),
       variant: 'secondary',
       onClick: () => {
-        $facets.classList.toggle('search__facets--visible');
+        const visible = $facets.classList.toggle('search__facets--visible');
+        $viewFacets.querySelector('button').setAttribute('aria-expanded', String(visible));
       },
     })($viewFacets),
 
     // Facets
-    provider.render(Facets, {})($facets),
+    provider.render(Facets, {})($facetList),
     // Product List
     provider.render(SearchResults, {
       routeProduct: (product) => getProductLink(product.urlKey, product.sku),
@@ -188,13 +294,38 @@ export default async function decorate(block) {
           actionsWrapper.appendChild(addToCartBtn);
           actionsWrapper.appendChild($wishlistToggle);
           ctx.replaceWith(actionsWrapper);
+          const compareButton = document.createElement('div');
+          UI.render(Button, {
+            children: 'Add to compare',
+            variant: 'secondary',
+            type: 'button',
+            'aria-label': `Add to compare ${ctx.product.name}`,
+            onClick: () => {
+              const { sku, name, images } = ctx.product;
+              const payload = { sku, name, image: images[0]?.url };
+              events.emit('compare/products', payload);
+              // eslint-disable-next-line no-console
+              console.log('compare/products', payload);
+            },
+          })(compareButton);
+          ctx.appendChild(compareButton);
         },
+        Header: renderApprovalDisclaimer,
+        NoResults: renderApprovalDisclaimer,
       },
     })($productList),
   ]);
 
   // Listen for search results (event is fired before the block is rendered; eager: true)
   events.on('search/result', (payload) => {
+    currentSearchRequest = payload.request;
+    const priceRange = payload.request.filter.find((item) => item.attribute === 'price')?.range;
+    minimumPrice.value = String(priceRange?.from ?? 0);
+    maximumPrice.value = priceRange ? String(priceRange.to) : '';
+    if (!updatingPrice) {
+      applyPrice.disabled = false;
+      clearPrice.disabled = false;
+    }
     const totalCount = payload.result?.totalCount || 0;
 
     block.classList.toggle('product-list-page--empty', totalCount === 0);

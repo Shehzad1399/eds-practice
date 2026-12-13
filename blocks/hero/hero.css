@@ -55,3 +55,19 @@
     padding: 40px 32px 10px;
   }
 }
+
+.hero.dark {
+  background-color: var(--color-neutral-900);
+}
+
+.hero.dark picture {
+  background-color: var(--color-neutral-900);
+}
+
+.hero.dark img {
+  filter: brightness(0.55);
+}
+
+.hero.dark p {
+  color: var(--color-neutral-50);
+}

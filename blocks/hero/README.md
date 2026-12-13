@@ -57,6 +57,16 @@ The Hero block expects a structure similar to:
 
 The formatting and spacing are controlled through `hero.css`. The block is intended to stay readable across desktop and mobile widths while preserving the focal image and headline composition.
 
+### Dark Variation
+
+Author the table header as `Hero (dark)` to add the `dark` class to that instance.
+The variation uses `--color-neutral-900` for the block and picture backgrounds,
+`--color-neutral-50` for paragraph text, and an image brightness filter so opaque
+images also appear darker. Other Hero instances keep their existing styling.
+
+Preview and Publish deploy the authored content separately from the CSS. Local
+stylesheet changes are available on localhost; push them to Git to deploy them.
+
 ### Accessibility
 
 - Image alt text should be meaningful and descriptive
