@@ -1,0 +1,55 @@
+.product-compare {
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+
+.product-compare:focus-visible {
+  outline: 2px solid var(--color-neutral-900);
+  outline-offset: 4px;
+}
+
+.product-compare table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.product-compare caption {
+  padding-block: var(--spacing-small);
+  font: var(--type-headline-2-strong-font);
+  text-align: start;
+}
+
+.product-compare th,
+.product-compare td {
+  padding: var(--spacing-small);
+  border: 1px solid var(--color-neutral-400);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.product-compare th {
+  background-color: var(--color-neutral-100);
+}
+
+.product-compare th[scope="row"],
+.product-compare thead th:first-child {
+  width: 120px;
+  text-align: start;
+}
+
+.product-compare .product-compare__image {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.product-compare .product-compare__not-found {
+  background-color: var(--color-neutral-100);
+}
+
+.product-compare .dropin-price-range {
+  justify-content: center;
+}

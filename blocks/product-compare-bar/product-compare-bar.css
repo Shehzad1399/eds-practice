@@ -1,0 +1,88 @@
+.product-compare-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xsmall);
+  padding: var(--spacing-xsmall) var(--spacing-small);
+  border-top: 1px solid var(--color-neutral-400);
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+  box-shadow: var(--shape-shadow-1);
+  font: var(--type-body-2-default-font);
+}
+
+.product-compare-bar[hidden] {
+  display: none;
+}
+
+.product-compare-bar ul {
+  display: flex;
+  gap: var(--spacing-small);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.product-compare-bar li {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xsmall);
+}
+
+.product-compare-bar img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.product-compare-bar span {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-compare-bar button,
+.product-compare-bar a {
+  padding: var(--spacing-xsmall);
+  border: 1px solid var(--color-neutral-700);
+  border-radius: var(--shape-border-radius-1);
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+  font: inherit;
+  cursor: pointer;
+}
+
+.product-compare-bar a {
+  flex-shrink: 0;
+  align-self: flex-end;
+  background: var(--color-neutral-900);
+  color: var(--color-neutral-50);
+  text-decoration: none;
+}
+
+.product-compare-bar :focus-visible {
+  outline: 2px solid var(--color-informational-800);
+  outline-offset: 2px;
+}
+
+@media (min-width: 600px) {
+  .product-compare-bar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .product-compare-bar ul {
+    flex: 1;
+  }
+
+  .product-compare-bar a {
+    align-self: center;
+  }
+}
