@@ -6,21 +6,7 @@ const isExperimentationEnabled = () => document.head.querySelector('[name^="expe
   || [...document.querySelectorAll('.section-metadata div')].some((d) => d.textContent.match(/Experiment|Campaign|Audience/i));
 
 /**
- * Determines whether the current environment is production.
- * @param {Object} config The experimentation configuration.
- * @returns {boolean} True if running on the production host.
- */
-const isProd = (config) => {
-  if (config?.prodHost) {
-    return window.location.hostname === config.prodHost;
-  }
-  return !window.location.hostname.endsWith('hlx.page')
-    && !window.location.hostname.endsWith('aem.page')
-    && window.location.hostname !== 'localhost';
-};
-
-/**
- * Loads the experimentation module (eager phase).
+ * Loads the experimentation module (eager).
  * @param {Document} document The document object.
  * @param {Object} config The experimentation configuration.
  * @returns {Promise<void>} A promise that resolves when the experimentation module is loaded.
@@ -50,35 +36,27 @@ export async function runExperimentation(document, config) {
 }
 
 /**
- * Loads the experimentation module (lazy phase).
+ * Loads the experimentation simulation UI (lazy).
+ * The simulation panel is an authoring aid, so this is a no-op in production -
+ * the coarse check below avoids even fetching the plugin there, and the plugin
+ * re-checks authoritatively before showing anything.
  * @param {Document} document The document object.
  * @param {Object} config The experimentation configuration.
- * @returns {Promise<void>} A promise that resolves when the experimentation module is loaded.
+ * @returns {Promise<void>} A promise that resolves when the simulation UI is loaded.
  */
-export async function showExperimentationRail(document, config) {
-  if (!isExperimentationEnabled()) {
-    return null;
-  }
-
-  if (isProd(config)) {
+export async function runExperimentationLazy(document, config) {
+  const { host, hostname, origin } = window.location;
+  const isPreview = hostname === 'localhost'
+    || hostname.endsWith('.page')
+    || (typeof config.isProd === 'function' && !config.isProd())
+    || (config.prodHost && ![host, hostname, origin].includes(config.prodHost));
+  if (!isPreview) {
     return null;
   }
 
   try {
     const { loadLazy } = await import('../plugins/experimentation/src/index.js');
-    await loadLazy(document, config);
-
-    // Sidekick handler (document-based authoring)
-    const loadSidekickHandler = () => import('../tools/sidekick/aem-experimentation.js');
-    if (document.querySelector('helix-sidekick, aem-sidekick')) {
-      await loadSidekickHandler();
-    } else {
-      document.addEventListener('sidekick-ready', () => {
-        loadSidekickHandler();
-      }, { once: true });
-    }
-
-    return true;
+    return loadLazy(document, config);
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Failed to load experimentation module (lazy):', error);

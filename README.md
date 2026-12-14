@@ -52,6 +52,25 @@ This copies the built assets from `node_modules/@dropins` and the relevant `@ado
 
 ## Staying Up to Date
 
+### AEM Experimentation
+
+The plugin is vendored from the `main` branch of
+[adobe/aem-experimentation](https://github.com/adobe/aem-experimentation)
+using a squashed Git subtree. To update it:
+
+```bash
+git subtree pull --squash --prefix plugins/experimentation https://github.com/adobe/aem-experimentation.git main
+```
+
+The loader in `scripts/experiment-loader.js` runs before page decoration and
+loads the simulation UI lazily in preview/development. The production host is
+`main--eds-practice--shehzad1399.aem.live`; custom audiences are intentionally empty.
+
+The Sidekick button is defined in `tools/sidekick/config.json`. For sites using
+the unified site configuration, also merge its plugin entry into the persisted
+`sidekick.plugins` array; committing the file alone does not register the button.
+See the upstream README's Sidekick setup instructions.
+
 Once you fork or clone this repo, the code is yours — you are not subscribed to updates.
 
 ### What a suite release is (and is not)

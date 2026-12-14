@@ -23,15 +23,12 @@ import {
 } from './commerce.js';
 import {
   runExperimentation,
-  showExperimentationRail,
+  runExperimentationLazy,
 } from './experiment-loader.js';
 
 const experimentationConfig = {
-  prodHost: 'www.citisignal.com',
-  audiences: {
-    mobile: () => window.innerWidth < 600,
-    desktop: () => window.innerWidth >= 600,
-  },
+  prodHost: 'main--eds-practice--shehzad1399.aem.live',
+  audiences: {},
 };
 
 /*
@@ -213,7 +210,7 @@ async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
 
-  await runExperimentation(document, experimentationConfig);
+  await runExperimentation(doc, experimentationConfig);
 
   const main = doc.querySelector('main');
   if (main) {
@@ -261,7 +258,7 @@ async function loadLazy(doc) {
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
 
-  await showExperimentationRail(document, experimentationConfig);
+  await runExperimentationLazy(doc, experimentationConfig);
 }
 
 /**
